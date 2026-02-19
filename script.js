@@ -47,8 +47,7 @@ container.addEventListener('mouseup', (e) => {
   dragBox.style.width = `${rect.width}px`;
   dragBox.style.height = `${rect.height}px`;
   container.appendChild(dragBox);
-  // Spawn a random circle when a box is created
-  spawnCircle();
+  // No circle spawn when a box is created
 });
 
 // Drag logic
@@ -178,7 +177,7 @@ function circleBoxCollision(circle, box) {
 }
 
 // Spawn circles every 2 seconds
-setInterval(spawnCircle, 2000);
+setInterval(spawnCircle, 500);
 // Move circles every frame
 function animate() {
   moveCircles();
