@@ -47,6 +47,10 @@ container.addEventListener('mouseup', (e) => {
   dragBox.style.width = `${rect.width}px`;
   dragBox.style.height = `${rect.height}px`;
   container.appendChild(dragBox);
+  // Remove box on double-click
+  dragBox.addEventListener('dblclick', function() {
+    dragBox.remove();
+  });
   // No circle spawn when a box is created
 });
 
@@ -84,6 +88,7 @@ const circles = [];
 const boxes = () => Array.from(document.querySelectorAll('.box'));
 
 function spawnCircle() {
+  if (circles.length >= 100) return;
   const circle = document.createElement('div');
   circle.className = 'circle';
   // Use clientWidth/clientHeight for more reliable sizing
@@ -107,12 +112,13 @@ function moveCircles() {
     let y = parseFloat(c.style.top);
     x += c.vx;
     y += c.vy;
-    // Wrap around horizontally
-    if (x < -40) x = width;
-    if (x > width) x = -40;
-    // Wrap around vertically
-    if (y < -40) y = height;
-    if (y > height) y = -40;
+    // Remove circle if it goes off the screen
+    if (x < -40 || x > width || y < -40 || y > height) {
+      c.remove();
+      circles.splice(i, 1);
+      i--;
+      continue;
+    }
     c.style.left = `${x}px`;
     c.style.top = `${y}px`;
 
@@ -148,12 +154,30 @@ function moveCircles() {
     // Check collision with boxes
     for (const box of boxes()) {
       if (circleBoxCollision(c, box)) {
-        // Remove both the box and the circle
-        box.remove();
-        c.remove();
-        circles.splice(i, 1);
-        i--; // Adjust index after removal
-        break;
+        // Bounce the circle off the box
+        // Calculate normal
+        const cx = parseFloat(c.style.left) + 20;
+        const cy = parseFloat(c.style.top) + 20;
+        const bx = parseFloat(box.style.left);
+        const by = parseFloat(box.style.top);
+        const bw = parseFloat(box.style.width);
+        const bh = parseFloat(box.style.height);
+        // Find closest point on box to circle center
+        const closestX = Math.max(bx, Math.min(cx, bx + bw));
+        const closestY = Math.max(by, Math.min(cy, by + bh));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        // Reflect velocity
+        const nx = dx / dist;
+        const ny = dy / dist;
+        // Dot product
+        const dot = c.vx * nx + c.vy * ny;
+        c.vx = c.vx - 2 * dot * nx;
+        c.vy = c.vy - 2 * dot * ny;
+        // Move circle out of collision
+        c.style.left = `${parseFloat(c.style.left) + nx * (20 - dist)}px`;
+        c.style.top = `${parseFloat(c.style.top) + ny * (20 - dist)}px`;
       }
     }
   }
